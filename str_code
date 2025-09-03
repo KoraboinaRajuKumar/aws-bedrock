@@ -1,0 +1,46 @@
+import boto3
+import json
+from botocore.exceptions import ClientError
+
+# ----- CONFIGURATION -----
+REGION = "us-east-1"
+MODEL_ID = "meta.llama3-70b-instruct-v1:0"
+MAX_GEN_LEN = 512
+TEMPERATURE = 0.5
+
+# ----- FUNCTION TO INVOKE LLaMA 3 MODEL -----
+def invoke_llama3(prompt):
+    # Create Bedrock client
+    client = boto3.client("bedrock-runtime", region_name=REGION)
+
+    # Prepare request payload
+    payload = {
+        "prompt": prompt,
+        "max_gen_len": MAX_GEN_LEN,
+        "temperature": TEMPERATURE
+    }
+
+    try:
+        response = client.invoke_model(
+            modelId=MODEL_ID,
+            body=json.dumps(payload),
+            contentType="application/json",
+            accept="application/json"
+        )
+    except (ClientError, Exception) as e:
+        print(f"ERROR: Failed to invoke model '{MODEL_ID}': {e}")
+        return None
+
+    # Parse response
+    response_body = json.loads(response["body"].read())
+    return response_body.get("generation", "")
+
+# ----- MAIN -----
+if __name__ == "__main__":
+    prompt = "What is amazon bedrock?"
+    result = invoke_llama3(prompt)
+    
+    if result:
+        print("Response:\n", result)
+    else:
+        print("No response from model.")
